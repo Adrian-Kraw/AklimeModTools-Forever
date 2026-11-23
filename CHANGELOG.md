@@ -4,6 +4,17 @@ Hide Names with Interface now also hides the interaction icon with its name and 
 
 **EN**
 
+Address Book
+
+* New: Subject. The first item or the first amount of money you add to a mail is written into an empty subject. An item gives its name, money gives the amount, for example 1 Silver 76 Copper. A subject you typed yourself stays as it is. If you take the item or the money out again, the text goes with it.
+
+Character Tracker
+
+* Fixed: Characters could appear twice in the Character Tracker, once with the realm and once with an empty realm name. The new entry had no checkmark, so the overview did not show the character. If the game sends no realm, the tracker now takes it from the stored characters. At login it merges existing duplicates into the entry with the realm. Checkmarks, currencies and instance lockouts are kept.
+* New: Reputation. A new section below the professions lists every faction with the standing of each character, grouped like the reputation window of the game. Point at a standing to see the value and the standing of all characters. A character shows its reputation after its next login.
+* Changed: The instance counter now counts against the new limit of 5 instances per hour. Before, it counted against 10. The number turns yellow at 3 and red at 4.
+* Changed: The characters in the Character Tracker are grouped now. Alliance characters come first, then Horde characters. Inside each group the names stay A to Z.
+
 Interface
 
 * Fixed: Hide Names with Interface left some names visible: the interaction icon with its name above NPCs, the nameplates of friendly players and NPCs, titles, guild lines and your own last name. They are hidden now too.
@@ -19,6 +30,8 @@ Interface
 * Fixed: The minimap moved to the right when you pressed the key that hides the whole interface (Alt+Z by default) while the interface was faded. Interface Fading now leaves everything alone while the interface is hidden.
 * Fixed: The objective tracker on the right stayed bright after you hid the whole interface with that key and showed it again while Interface Fading was active. It now stays faded.
 * Fixed: With Interface Fading, parts of the minimap that the game showed again while the minimap was faded, for example the map of a tunnel, stayed hidden when the minimap came back. The inner circle stayed empty. They are shown again now.
+* Fixed: With Interface Fading, the map in a cave or a building stayed empty or black for a few seconds after you went in, or until you changed the zoom. This also happened when you went in again soon after coming out. The map is drawn at once now. The minimap lights up for a moment when you go between outside and inside.
+* Changed: The minimap now fades out and in like the other elements. The arrow of your character goes when the fade is done. Before, the part of the interface that holds the minimap was hidden at once, and the game then did not draw the map of the next cave.
 
 Minimap
 
@@ -28,8 +41,28 @@ Minimap
 Quality of Life
 
 * New: Reminder on Instance Entry. When you enter an instance, a popup reminds you of buff food, potions and buffs and asks if everything fits. It does not appear on login or UI reload. You find it under Quality of Life, Group Activities.
+* Fixed: Played Time listed some characters twice, once with the realm and once with an empty realm name, and counted their time twice. If the game sends no realm, the realm of the stored characters is used. At login, existing duplicates are merged and the more recent value is kept.
+* Fixed: Chat History saved the chat of some characters under a second entry without realm, so the old chat was not restored. If the game sends no realm, the realm of the stored characters is used. At login, the old and the new chat are merged. The old messages come first.
+* Fixed: Chat Font Size could set the size a second time for a character that already had it, and so override a size set by hand. This happened when the game sent no realm. It is fixed.
+* Fixed: Enable Map Navigation lost its checkmark with every reload. The setting is kept now and set again on every login. It is on by default.
+
+Texts
+
+* Fixed: The message that a player is already on the extended ignore list was always German. It follows the game language now.
+* Fixed: Two names in the German client were still English, Social and Modifier. They are translated now.
 
 **DE**
+
+Adressbuch
+
+* Neu: Betreff. Das erste Item oder der erste Geldbetrag, den du in eine Post legst, wird in einen leeren Betreff geschrieben. Ein Item ergibt seinen Namen, Geld ergibt den Betrag, zum Beispiel 1 Silber 76 Kupfer. Ein Betreff, den du selbst getippt hast, bleibt unverändert. Nimmst du das Item oder das Geld wieder heraus, verschwindet der Text mit.
+
+Charakter-Tracker
+
+* Behoben: Charaktere konnten im Charakter-Tracker doppelt erscheinen, einmal mit Realm und einmal mit leerem Realm-Namen. Der neue Eintrag hatte keinen Haken, deshalb zeigte die Übersicht den Charakter nicht an. Sendet das Spiel keinen Realm, nimmt der Tracker ihn jetzt aus den gespeicherten Charakteren. Beim Einloggen führt er vorhandene Doppelte in den Eintrag mit Realm zusammen. Haken, Währungen und Instanz-Sperren bleiben erhalten.
+* Neu: Ruf. Ein neuer Abschnitt unter den Berufen listet jede Fraktion mit dem Rufstand jedes Charakters, gruppiert wie im Ruffenster des Spiels. Zeige auf einen Stand, um den Wert und die Stände aller Charaktere zu sehen. Ein Charakter zeigt seinen Ruf nach seinem nächsten Login.
+* Geändert: Der Instanzzähler zählt jetzt gegen das neue Limit von 5 Instanzen pro Stunde. Vorher zählte er gegen 10. Die Zahl wird bei 3 gelb und bei 4 rot.
+* Geändert: Die Charaktere im Charakter-Tracker sind jetzt gruppiert. Zuerst kommen die Allianz-Charaktere, dann die Horde-Charaktere. Innerhalb jeder Gruppe bleiben die Namen von A bis Z.
 
 Interface
 
@@ -46,6 +79,8 @@ Interface
 * Behoben: Die Minimap rutschte nach rechts, wenn du die Taste zum Ausblenden der gesamten Benutzeroberfläche (standardmäßig Alt+Z) gedrückt hast, während das Interface ausgeblendet war. Die Interface Ausblendung lässt jetzt alles in Ruhe, solange die Benutzeroberfläche versteckt ist.
 * Behoben: Die Questverfolgung rechts blieb hell, nachdem du die gesamte Benutzeroberfläche mit dieser Taste versteckt und wieder gezeigt hast, während die Interface Ausblendung aktiv war. Sie bleibt jetzt ausgeblendet.
 * Behoben: Bei der Interface Ausblendung blieben Teile der Minimap, die das Spiel während des Ausblendens neu anzeigte, zum Beispiel die Karte eines Tunnels, versteckt, wenn die Minimap zurückkam. Der innere Kreis blieb leer. Sie werden jetzt wieder angezeigt.
+* Behoben: Bei der Interface Ausblendung blieb die Karte in einer Höhle oder einem Gebäude nach dem Betreten ein paar Sekunden leer oder schwarz, oder bis du den Zoom geändert hast. Das passierte auch, wenn du kurz nach dem Verlassen wieder reingingst. Die Karte wird jetzt sofort gezeichnet. Beim Wechsel zwischen draußen und drinnen leuchtet die Minimap kurz auf.
+* Geändert: Die Minimap blendet jetzt wie die anderen Elemente aus und ein. Der Pfeil deiner Spielfigur verschwindet, wenn das Ausblenden fertig ist. Vorher wurde der Teil der Oberfläche mit der Minimap sofort versteckt, und das Spiel zeichnete danach die Karte der nächsten Höhle nicht.
 
 Minimap
 
@@ -55,6 +90,15 @@ Minimap
 Quality of Life
 
 * Neu: Erinnerung beim Instanz-Eintritt. Betrittst du eine Instanz, erinnert dich ein Popup an Buff-Food, Tränke und Buffs und fragt, ob alles passt. Es erscheint nicht beim Login oder Interface-Neuladen. Du findest sie unter Quality of Life, Gruppenaktivitäten.
+* Behoben: Die Spielzeit führte manche Charaktere doppelt auf, einmal mit Realm und einmal mit leerem Realm-Namen, und zählte ihre Zeit doppelt. Sendet das Spiel keinen Realm, wird der Realm der gespeicherten Charaktere genutzt. Beim Einloggen werden vorhandene Doppelte zusammengeführt und der neuere Wert bleibt.
+* Behoben: Der Chat-Verlauf speicherte den Chat mancher Charaktere unter einem zweiten Eintrag ohne Realm, deshalb wurde der alte Chat nicht wiederhergestellt. Sendet das Spiel keinen Realm, wird der Realm der gespeicherten Charaktere genutzt. Beim Einloggen werden der alte und der neue Chat zusammengeführt. Die alten Nachrichten stehen vorne.
+* Behoben: Die Chat-Schriftgröße konnte die Größe ein zweites Mal für einen Charakter setzen, der sie schon hatte, und so eine von Hand gesetzte Größe überschreiben. Das passierte, wenn das Spiel keinen Realm sendete. Das ist behoben.
+* Behoben: Kartennavigation aktivieren verlor mit jedem Reload den Haken. Die Einstellung bleibt jetzt erhalten und wird bei jedem Login neu gesetzt. Sie ist standardmäßig an.
+
+Texte
+
+* Behoben: Die Meldung, dass ein Spieler schon auf der erweiterten Ignore-Liste steht, war immer deutsch. Sie folgt jetzt der Spielsprache.
+* Behoben: Zwei Namen im deutschen Client waren noch englisch, Social und Modifier. Sie sind jetzt übersetzt.
 
 ## 1.0.3
 

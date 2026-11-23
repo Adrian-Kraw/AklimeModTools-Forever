@@ -29,7 +29,7 @@ local function GetDB()
 end
 
 local function GetCharKey()
-    return UnitName("player") .. "-" .. GetRealmName()
+    return UnitName("player") .. "-" .. AklimeMod_GetRealm()
 end
 
 -- Returns db[field][charKey], created on demand. Field is "messages" or "signatures".
@@ -143,6 +143,67 @@ function M:PruneHistory()
 end
 
 -- ============================================================
+-- Merge history stored without realm
+-- ============================================================
+-- Moves the history of one key without realm into the key with realm. The
+-- messages of the key without realm are newer, so they follow the old ones.
+-- Old messages only stay when they come from the same tab.
+local function MergeCharHistory(db, blankKey, key, max)
+    db.messages   = db.messages   or {}
+    db.signatures = db.signatures or {}
+    db.lastSeen   = db.lastSeen   or {}
+
+    local blankMessages   = db.messages[blankKey]   or {}
+    local blankSignatures = db.signatures[blankKey] or {}
+    local messages        = db.messages[key]        or {}
+    local signatures      = db.signatures[key]      or {}
+
+    for frameKey, hist in pairs(blankMessages) do
+        local merged = {}
+        if signatures[frameKey] == blankSignatures[frameKey] then
+            merged = messages[frameKey] or {}
+        end
+        for _, msg in ipairs(hist) do merged[#merged + 1] = msg end
+        while #merged > max do table.remove(merged, 1) end
+        messages[frameKey] = merged
+    end
+    for frameKey, signature in pairs(blankSignatures) do
+        signatures[frameKey] = signature
+    end
+
+    -- A missing time must not be stored as 0, that would count as expired
+    local seen = math.max(db.lastSeen[key] or 0, db.lastSeen[blankKey] or 0)
+    if seen > 0 then db.lastSeen[key] = seen end
+
+    db.messages[key]   = messages
+    db.signatures[key] = signatures
+    db.messages[blankKey]   = nil
+    db.signatures[blankKey] = nil
+    db.lastSeen[blankKey]   = nil
+end
+
+function M:MergeBlankRealmHistory()
+    local db  = GetDB()
+    local max = db.maxMessages or MAX_DEFAULT
+
+    -- Collected first, because the merge changes the tables
+    local blankKeys = {}
+    for _, field in ipairs({ "messages", "signatures", "lastSeen" }) do
+        for key in pairs(db[field] or {}) do
+            if AklimeMod_GetBlankRealmKeyName(key) then blankKeys[key] = true end
+        end
+    end
+
+    for blankKey in pairs(blankKeys) do
+        local name  = AklimeMod_GetBlankRealmKeyName(blankKey)
+        local realm = AklimeMod_FindRealmByName(name)
+        if realm and realm ~= "" then
+            MergeCharHistory(db, blankKey, name .. "-" .. realm, max)
+        end
+    end
+end
+
+-- ============================================================
 -- Restore history on login
 -- ============================================================
 function M:RestoreHistory()
@@ -209,6 +270,7 @@ eventFrame:SetScript("OnEvent", function(_, event)
     end
     if event ~= "PLAYER_LOGIN" then return end
     if not GetDB().enabled then return end
+    M:MergeBlankRealmHistory()
     M:PruneHistory()
     M:HookFrames()
     -- Wait briefly until all chat frames are initialized

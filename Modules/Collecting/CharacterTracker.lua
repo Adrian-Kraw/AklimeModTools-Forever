@@ -4,6 +4,11 @@
 
 local L = AklimeModL or {}
 
+-- Instances per hour and account. The label turns yellow and red before the limit is reached.
+local INSTANCE_LIMIT        = 5
+local INSTANCE_WARN_COUNT   = 3
+local INSTANCE_DANGER_COUNT = 4
+
 -- All currency IDs tracked by the addon.
 local TRACKED_CURRENCY_IDS = {
     -- Professions
@@ -236,6 +241,10 @@ local function SortKey(s)
     return s
 end
 
+-- Alliance characters come first, then Horde. A character without a known faction comes last.
+local FACTION_SORT_RANK    = { Alliance = 1, Horde = 2 }
+local UNKNOWN_FACTION_RANK = 3
+
 local function GetSelectedChars()
     local db   = GetDB()
     local trackerDB = GetDataDB()
@@ -246,7 +255,13 @@ local function GetSelectedChars()
             if on and trackerDB.Toons[name] then sel[#sel+1] = name end
         end
     end
-    table.sort(sel)
+    -- Inside each faction the names stay A to Z
+    table.sort(sel, function(a, b)
+        local rankA = FACTION_SORT_RANK[trackerDB.Toons[a].Faction] or UNKNOWN_FACTION_RANK
+        local rankB = FACTION_SORT_RANK[trackerDB.Toons[b].Faction] or UNKNOWN_FACTION_RANK
+        if rankA ~= rankB then return rankA < rankB end
+        return a < b
+    end)
     return sel
 end
 
@@ -364,6 +379,44 @@ local function BuildProfessions(sel, group)
     for _, entry in pairs(byName) do result[#result + 1] = entry end
     table.sort(result, function(a, b) return SortKey(a.name) < SortKey(b.name) end)
     return result
+end
+
+-- Factions of the selected characters, one row per faction. The rows are grouped by the header
+-- of the reputation list of the game, as stored by the DataCollector.
+local function BuildReputation(sel)
+    local trackerDB = GetDataDB()
+    if not trackerDB then return {} end
+
+    local byKey = {}
+    for _, ch in ipairs(sel) do
+        local toon = trackerDB.Toons[ch]
+        if toon and toon.reputation then
+            for key, rep in pairs(toon.reputation) do
+                local entry = byKey[key]
+                if not entry then
+                    entry = { name = rep.name, header = rep.header or "", perChar = {} }
+                    byKey[key] = entry
+                end
+                entry.perChar[ch] = rep
+            end
+        end
+    end
+
+    local groups, byHeader = {}, {}
+    for _, entry in pairs(byKey) do
+        local group = byHeader[entry.header]
+        if not group then
+            group = { label = entry.header, rows = {} }
+            byHeader[entry.header] = group
+            groups[#groups + 1] = group
+        end
+        group.rows[#group.rows + 1] = entry
+    end
+    table.sort(groups, function(a, b) return SortKey(a.label) < SortKey(b.label) end)
+    for _, group in ipairs(groups) do
+        table.sort(group.rows, function(a, b) return SortKey(a.name) < SortKey(b.name) end)
+    end
+    return groups
 end
 
 -- ============================================================
@@ -949,10 +1002,10 @@ local function CreateUI()
     local function UpdateInstLabel()
         local cnt = CountRecentInst()
         if cnt > 0 then
-            local color = cnt >= 8 and "|cFFFF4444" or cnt >= 5 and "|cFFFFD100" or "|cFF00FF00"
-            instLabel:SetText(color .. cnt .. "/10|r " .. (L["ct_inst_word"] or "Instances"))
+            local color = cnt >= INSTANCE_DANGER_COUNT and "|cFFFF4444" or cnt >= INSTANCE_WARN_COUNT and "|cFFFFD100" or "|cFF00FF00"
+            instLabel:SetText(color .. cnt .. "/" .. INSTANCE_LIMIT .. "|r " .. (L["ct_inst_word"] or "Instances"))
         else
-            instLabel:SetText("|cFFAAAAAA0/10 " .. (L["ct_inst_word"] or "Instances") .. "|r")
+            instLabel:SetText("|cFFAAAAAA0/" .. INSTANCE_LIMIT .. " " .. (L["ct_inst_word"] or "Instances") .. "|r")
         end
     end
     UpdateInstLabel()
@@ -985,19 +1038,19 @@ local function CreateUI()
                 GameTooltip:AddDoubleLine(timeStr, e.name or "?", 1,1,1, 0.8,0.8,0.8)
             end
             GameTooltip:AddLine(" ")
-            if #recent >= 10 then
+            if #recent >= INSTANCE_LIMIT then
                 local freeIn = recent[1].t + 3600 - now
                 local m = math.floor(freeIn / 60)
                 GameTooltip:AddLine(string.format(L["ct_inst_next_free"] or "Next slot free in: |cFF00FF00%d min.|r", m))
             else
-                GameTooltip:AddLine(string.format(L["ct_inst_avail"] or "Still |cFF00FF00%d|r instances available", 10 - #recent))
+                GameTooltip:AddLine(string.format(L["ct_inst_avail"] or "Still |cFF00FF00%d|r instances available", INSTANCE_LIMIT - #recent))
             end
         else
             GameTooltip:AddLine(L["ct_inst_none"] or "No recent instances.", 0.6,0.6,0.6)
         end
 
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(L["ct_inst_limit"] or "Limit: 10 instances per hour (account)", 0.5,0.5,0.5)
+        GameTooltip:AddLine(L["ct_inst_limit"] or "Limit: 5 instances per hour (account)", 0.5,0.5,0.5)
         GameTooltip:Show()
     end)
     instBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1155,6 +1208,100 @@ local function MkCharHeader(parent, y, colX, sel, trackerDB)
         end)
     end
     return hRow
+end
+
+-- ============================================================
+-- Reputation section
+-- ============================================================
+local EXALTED_STANDING = 8
+
+-- Name of the standing in the color of the reputation bar of the game
+local function StandingText(rep)
+    local label = _G["FACTION_STANDING_LABEL" .. rep.standing] or tostring(rep.standing)
+    local color = FACTION_BAR_COLORS and FACTION_BAR_COLORS[rep.standing]
+    if not color then return label end
+    return string.format("|cFF%02x%02x%02x%s|r", color.r*255, color.g*255, color.b*255, label)
+end
+
+local function StandingDetail(rep)
+    local text = StandingText(rep)
+    if rep.standing < EXALTED_STANDING then text = text .. " " .. rep.value .. "/" .. rep.max end
+    return text
+end
+
+-- Cell with the standing of one character. The tooltip lists the standing of every selected character.
+local function MkReputationCell(row, x, rep, charRep, sel, trackerDB)
+    local btn = CreateFrame("Button", nil, row)
+    btn:SetSize(COL_W, ROW_H)
+    btn:SetPoint("LEFT", row, "LEFT", x, 0)
+    local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    fs:SetAllPoints(btn)
+    fs:SetJustifyH("CENTER")
+    fs:SetText(StandingText(charRep))
+
+    btn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:ClearLines()
+        GameTooltip:AddLine(NORMAL_FONT_COLOR_CODE .. rep.name .. FONT_COLOR_CODE_CLOSE)
+        GameTooltip:AddLine(" ")
+        for _, ch in ipairs(sel) do
+            local other = rep.perChar[ch]
+            if other then
+                local r, g, b = ToonClassCol(trackerDB.Toons[ch])
+                local nameStr = string.format("|cFF%02x%02x%02x%s|r", r*255, g*255, b*255, ShortName(ch))
+                GameTooltip:AddDoubleLine(nameStr, StandingDetail(other), 1,1,1, 1,1,1)
+            end
+        end
+        GameTooltip:Show()
+    end)
+    btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- Adds the reputation below the professions. Returns the new y position.
+local function AddReputationSection(y, sel, colX, trackerDB)
+    local groups = BuildReputation(sel)
+    if #groups == 0 then return y end
+
+    y = y + 4
+    local hdr = MkHdr(contentFrame, y)
+    local hdrFs = hdr:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    hdrFs:SetPoint("LEFT", hdr, "LEFT", 8, 0)
+    hdrFs:SetText(NORMAL_FONT_COLOR_CODE .. (L["ct_sec_reputation"] or "Reputation") .. FONT_COLOR_CODE_CLOSE)
+    y = y + ROW_H
+
+    for _, group in ipairs(groups) do
+        if group.label ~= "" then
+            y = y + 4
+            local sep = contentFrame:CreateTexture(nil, "ARTWORK")
+            sep:SetHeight(1)
+            sep:SetPoint("TOPLEFT",  contentFrame, "TOPLEFT",  0, -y)
+            sep:SetPoint("TOPRIGHT", contentFrame, "TOPRIGHT", 0, -y)
+            sep:SetColorTexture(0.4, 0.35, 0.1, 0.7)
+            y = y + 2
+            local gHdr = MkHdr(contentFrame, y)
+            local gFs  = gHdr:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            gFs:SetPoint("LEFT", gHdr, "LEFT", 8, 0)
+            gFs:SetText(NORMAL_FONT_COLOR_CODE .. group.label .. FONT_COLOR_CODE_CLOSE)
+            y = y + ROW_H + 2
+        end
+
+        for ri, rep in ipairs(group.rows) do
+            local row = MkRow(contentFrame, y, ri % 2 == 0)
+            MkTxt(row, NORMAL_FONT_COLOR_CODE .. rep.name .. FONT_COLOR_CODE_CLOSE,
+                8, LAB_W - 4, "GameFontNormalSmall", "LEFT")
+            for ci, ch in ipairs(sel) do
+                local x = colX + (ci - 1) * COL_W
+                if rep.perChar[ch] then
+                    MkReputationCell(row, x, rep, rep.perChar[ch], sel, trackerDB)
+                else
+                    MkTxt(row, GRAY_FONT_COLOR_CODE .. "-" .. FONT_COLOR_CODE_CLOSE,
+                        x, COL_W, "GameFontNormalSmall", "CENTER")
+                end
+            end
+            y = y + ROW_H
+        end
+    end
+    return y
 end
 
 -- ============================================================
@@ -1492,6 +1639,8 @@ function AklimeMod_CT_Refresh()
             end
         end
     end
+
+    y = AddReputationSection(y, sel, colX, trackerDB)
 
     y = y + 12
     contentFrame:SetHeight(y)

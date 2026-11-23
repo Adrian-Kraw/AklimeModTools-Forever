@@ -14,6 +14,7 @@ Locale\ColorizerLabels.lua
 Templates\AklimeMod_Templates.xml
 
 Core\DB.lua
+Core\ToonKey.lua
 Core\DataCollector.lua
 
 Modules\Interface\EliteFrame.lua

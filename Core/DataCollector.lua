@@ -157,15 +157,9 @@ end
 
 -- ============================================================
 -- Build the character key in the form "Name - Realm".
+-- Core/ToonKey.lua falls back to the known realm when the client sends none.
 -- ============================================================
-local function GetToonKey()
-    local name  = UnitName("player")
-    local realm = GetRealmName()
-    if name and realm then
-        return name .. " - " .. realm
-    end
-    return nil
-end
+local GetToonKey = AklimeMod_GetToonKey
 
 -- ============================================================
 -- Collect the player's currency amounts.
@@ -263,6 +257,102 @@ local function CollectProfessions(toon)
         return
     end
     toon.professions = { primary = primary, secondary = secondary }
+end
+
+-- ============================================================
+-- Collect the reputation with every faction the player knows.
+-- Stored as toon.reputation = { [factionID or name] = { name, header, standing, value, max } }.
+-- value and max count inside the current standing, like the bar of the game.
+-- ============================================================
+-- Own calls that open and close headers make the game fire the reputation event again.
+-- For this time after a collection the event is ignored, so the collection does not start itself over and over.
+local REPUTATION_IGNORE_SECONDS = 1
+local reputationIgnoreUntil = 0
+
+local function GetReputationCount()
+    if C_Reputation and C_Reputation.GetNumFactions then return C_Reputation.GetNumFactions() end
+    return GetNumFactions and GetNumFactions() or 0
+end
+
+-- One entry of the reputation list, with the fields of both API styles in one table
+local function GetReputationEntry(index)
+    if C_Reputation and C_Reputation.GetFactionDataByIndex then
+        local data = C_Reputation.GetFactionDataByIndex(index)
+        if not data then return nil end
+        return {
+            name = data.name, factionID = data.factionID, standing = data.reaction,
+            low = data.currentReactionThreshold, high = data.nextReactionThreshold, current = data.currentStanding,
+            isHeader = data.isHeader, isCollapsed = data.isCollapsed, hasRep = data.isHeaderWithRep,
+        }
+    end
+    if not GetFactionInfo then return nil end
+    local name, _, standing, low, high, current, _, _, isHeader, isCollapsed, hasRep, _, _, factionID =
+        GetFactionInfo(index)
+    if not name then return nil end
+    return {
+        name = name, factionID = factionID, standing = standing,
+        low = low, high = high, current = current,
+        isHeader = isHeader, isCollapsed = isCollapsed, hasRep = hasRep,
+    }
+end
+
+local function SetReputationHeaderCollapsed(index, collapsed)
+    if C_Reputation and C_Reputation.ExpandFactionHeader and C_Reputation.CollapseFactionHeader then
+        if collapsed then C_Reputation.CollapseFactionHeader(index) else C_Reputation.ExpandFactionHeader(index) end
+    elseif collapsed then
+        CollapseFactionHeader(index)
+    else
+        ExpandFactionHeader(index)
+    end
+end
+
+local function CollectReputation(toon)
+    local count = GetReputationCount()
+    if not count or count == 0 then return end  -- The list is not loaded yet, the old data stays
+
+    -- A collapsed header hides its factions. It is opened for the read and closed again afterwards,
+    -- so the reputation window of the player looks the same as before.
+    local wasCollapsed = {}
+    local index = 1
+    while index <= count do
+        local entry = GetReputationEntry(index)
+        if entry and entry.isHeader and entry.isCollapsed then
+            wasCollapsed[entry.name] = true
+            SetReputationHeaderCollapsed(index, false)
+            count = GetReputationCount()
+        end
+        index = index + 1
+    end
+
+    local reputation = {}
+    local header = ""
+    for i = 1, count do
+        local entry = GetReputationEntry(i)
+        if entry and entry.name then
+            if entry.isHeader then header = entry.name end
+            local isFaction = not entry.isHeader or entry.hasRep
+            if isFaction and entry.standing and entry.current and entry.low and entry.high then
+                reputation[entry.factionID or entry.name] = {
+                    name     = entry.name,
+                    header   = header,
+                    standing = entry.standing,
+                    value    = entry.current - entry.low,
+                    max      = entry.high - entry.low,
+                }
+            end
+        end
+    end
+
+    -- From the bottom up, so the positions of the headers above stay valid
+    for i = count, 1, -1 do
+        local entry = GetReputationEntry(i)
+        if entry and entry.isHeader and wasCollapsed[entry.name] then
+            SetReputationHeaderCollapsed(i, true)
+        end
+    end
+
+    toon.reputation = reputation
+    reputationIgnoreUntil = GetTime() + REPUTATION_IGNORE_SECONDS
 end
 
 -- ============================================================
@@ -409,6 +499,8 @@ local function CollectToonData()
 
     CollectProfessions(t)
 
+    CollectReputation(t)
+
     -- Collect instances
     CollectInstances(db, toonKey)
 end
@@ -437,7 +529,7 @@ local function CleanExpiredInstances()
 end
 
 -- ============================================================
--- Track instance entries (for the 10/h limit display)
+-- Track instance entries (for the 5/h limit display)
 -- Tracks instance entries for the per hour limit display. Each entry is
 -- stored with a timestamp and pruned once it is older than one hour.
 -- ============================================================
@@ -598,6 +690,22 @@ local function CollectProfessionsSoon()
     end)
 end
 
+-- Reputation changes fire often, so the data is collected once per burst
+local REPUTATION_COLLECT_DELAY = 2
+local reputationDirty = false
+local function CollectReputationSoon()
+    if reputationDirty or GetTime() < reputationIgnoreUntil then return end
+    reputationDirty = true
+    C_Timer.After(REPUTATION_COLLECT_DELAY, function()
+        reputationDirty = false
+        local db = GetTrackerDB()
+        local toonKey = GetToonKey()
+        if db and toonKey and db.Toons[toonKey] then
+            CollectReputation(db.Toons[toonKey])
+        end
+    end)
+end
+
 -- ============================================================
 -- Event-Frame
 -- ============================================================
@@ -617,10 +725,13 @@ pcall(eventFrame.RegisterEvent, eventFrame, "BANK_TABS_CHANGED")
 -- Profession skill changes: pcall in case an event is missing in this client version
 pcall(eventFrame.RegisterEvent, eventFrame, "SKILL_LINES_CHANGED")
 pcall(eventFrame.RegisterEvent, eventFrame, "TRADE_SKILL_LIST_UPDATE")
+-- Reputation changes
+pcall(eventFrame.RegisterEvent, eventFrame, "UPDATE_FACTION")
 
 eventFrame:SetScript("OnEvent", function(self, event)
     if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
         if event == "PLAYER_ENTERING_WORLD" then
+            AklimeMod_MergeBlankRealmToons()
             RegisterNewToon()
             CleanExpiredInstances()
             -- EJ cache + toon data after a longer delay
@@ -660,6 +771,9 @@ eventFrame:SetScript("OnEvent", function(self, event)
 
     elseif event == "SKILL_LINES_CHANGED" or event == "TRADE_SKILL_LIST_UPDATE" then
         CollectProfessionsSoon()
+
+    elseif event == "UPDATE_FACTION" then
+        CollectReputationSoon()
 
     elseif event == "CURRENCY_DISPLAY_UPDATE" then
         -- Own character: keep the balance current (looting, spending, transfer)

@@ -156,6 +156,9 @@ function AklimeMod_InitDB()
     db.skipCinematic = db.skipCinematic or {}
     def(db.skipCinematic, "enabled", false)
 
+    db.mapNavigation = db.mapNavigation or {}
+    def(db.mapNavigation, "enabled", true)
+
     db.questAutomation = db.questAutomation or {}
     def(db.questAutomation, "enabled",        false)
     def(db.questAutomation, "modifier",       "NONE")

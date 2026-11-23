@@ -347,7 +347,7 @@ local function BuildWin()
             if M:Add(name) then
                 RefreshWin()
             else
-                print("|cFFFFD100Aklime Mod Tools:|r " .. name .. " ist bereits ignoriert.")
+                print("|cFFFFD100Aklime Mod Tools:|r " .. string.format(L["msg_ignore_exists"] or "%s is already ignored.", name))
             end
         end
         self:SetText("")

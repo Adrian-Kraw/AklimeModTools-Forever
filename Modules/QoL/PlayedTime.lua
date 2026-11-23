@@ -115,13 +115,53 @@ end
 -- Save played time
 -- ============================================================
 
+local function MakeKey(name, realm)
+    return name .. "-" .. realm
+end
+
+-- A record without realm comes from a login where the client sent no realm.
+-- The realm of a record with the same name is used, else the one of the
+-- logged in character.
+local function FindRealmOfName(chars, name)
+    for _, rec in pairs(chars) do
+        if rec.name == name and rec.realm and rec.realm ~= "" then return rec.realm end
+    end
+    return AklimeMod_GetRealm()
+end
+
+-- Moves records without realm to the key with the realm. The stored value is
+-- the total played time, so the more recent record replaces the other one.
+local function MergeBlankRealmChars()
+    local chars = GetDB().chars
+
+    -- Collected first, because the merge changes chars
+    local blankKeys = {}
+    for key, rec in pairs(chars) do
+        if rec.realm == "" and rec.name then blankKeys[#blankKeys + 1] = key end
+    end
+
+    for _, blankKey in ipairs(blankKeys) do
+        local rec   = chars[blankKey]
+        local realm = FindRealmOfName(chars, rec.name)
+        if realm and realm ~= "" then
+            local key      = MakeKey(rec.name, realm)
+            local existing = chars[key]
+            if not existing or (rec.updated or 0) >= (existing.updated or 0) then
+                rec.realm = realm
+                chars[key] = rec
+            end
+            chars[blankKey] = nil
+        end
+    end
+end
+
 local function SavePlayedTime(total)
     local db = GetDB()
     local name  = UnitName("player")
-    local realm = GetRealmName() or ""
+    local realm = AklimeMod_GetRealm() or ""
     if not name or name == "" then return end
 
-    local key   = name .. "-" .. realm
+    local key   = MakeKey(name, realm)
     local class = select(2, UnitClass("player")) or ""
     local level = UnitLevel("player") or 0
 
@@ -389,6 +429,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
         end
     elseif event == "TIME_PLAYED_MSG" and requested then
         requested = false
+        MergeBlankRealmChars()
         SavePlayedTime(arg1)
     end
 end)

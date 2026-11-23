@@ -11,11 +11,25 @@ local function GetDB()
     return nil
 end
 
-local function GetCharKey()
-    local name  = UnitName("player")
-    local realm = GetRealmName()
-    if name and realm then return name .. " - " .. realm end
-    return nil
+local GetCharKey = AklimeMod_GetToonKey
+
+-- A mark stored without realm comes from a login where the client sent no
+-- realm. It moves to the key with realm, so the size is not applied again over
+-- a size that was changed by hand.
+local function MoveBlankRealmKeys(db)
+    local blankKeys = {}
+    for key in pairs(db.appliedChars) do
+        if AklimeMod_GetBlankRealmKeyName(key) then blankKeys[#blankKeys + 1] = key end
+    end
+
+    for _, blankKey in ipairs(blankKeys) do
+        local name  = AklimeMod_GetBlankRealmKeyName(blankKey)
+        local realm = AklimeMod_FindRealmByName(name)
+        if realm and realm ~= "" then
+            db.appliedChars[name .. " - " .. realm] = true
+            db.appliedChars[blankKey] = nil
+        end
+    end
 end
 
 local function ApplySizeToAllWindows(size)
@@ -30,6 +44,7 @@ end
 local function ApplyIfNotSet()
     local db = GetDB()
     if not db or not db.enabled then return end
+    MoveBlankRealmKeys(db)
     local key = GetCharKey()
     if not key or db.appliedChars[key] then return end
     ApplySizeToAllWindows(db.size or DEFAULT_SIZE)
