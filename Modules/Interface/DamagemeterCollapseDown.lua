@@ -2,6 +2,10 @@
 -- Damage meter: hide the empty area by collapsing it downward.
 -- Blizzard hides the MinimizeContainer but leaves the frame at full height.
 -- We set the height to the header height after the click.
+-- Width, position and full height are always read from the live frame and never
+-- stored, so sizes changed in the Edit Mode stay untouched.
+
+local DEFAULT_HEADER_HEIGHT = 32
 
 local function GetDB()
     return AklimeModDB and AklimeModDB.damageMeterCollapseDown
@@ -12,14 +16,6 @@ local function IsEnabled()
     return db and db.enabled
 end
 
-local function GetWindowDB(idx)
-    local db = AklimeModDB and AklimeModDB.damageMeterCollapseDown
-    if not db then return nil end
-    db.windows = db.windows or {}
-    db.windows[idx] = db.windows[idx] or {}
-    return db.windows[idx]
-end
-
 local function PatchWindow(sw)
     if not sw or sw._dmcd_patched then return end
     sw._dmcd_patched = true
@@ -28,74 +24,46 @@ local function PatchWindow(sw)
     if not mb then return end
 
     local header = sw.Header
-    local idx    = sw.sessionWindowIndex or 1
-    local wdb    = GetWindowDB(idx)
 
-    -- On login: if minimized and a position is stored, correct it immediately
-    -- and restore the _dmcd_* variables from the DB so the click handler works
-    C_Timer.After(0.5, function()
-        wdb = GetWindowDB(idx)
-        if wdb and wdb.absLeft and wdb.fullH then
-            sw._dmcd_absLeft   = wdb.absLeft
-            sw._dmcd_absBottom = wdb.absBottom
-            sw._dmcd_fullH     = wdb.fullH
-            sw._dmcd_fullW     = wdb.fullW
-            sw._dmcd_origPoint = { "BOTTOMLEFT", UIParent, "BOTTOMLEFT", wdb.absLeft, wdb.absBottom - wdb.fullH }
-            if sw.isMinimized then
-                local headerH = header and math.ceil(header:GetHeight()) or 32
-                sw:ClearAllPoints()
-                sw:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", wdb.absLeft, wdb.absBottom)
-                if wdb.fullW then sw:SetWidth(wdb.fullW) end
-                sw:SetHeight(headerH)
-            else
-                -- Expanded: apply saved size only, position is managed by Blizzard
-                if wdb.fullW then sw:SetWidth(wdb.fullW) end
-                sw:SetHeight(wdb.fullH)
-            end
+    local function ReadGeometry()
+        return sw:GetLeft(), sw:GetBottom(), sw:GetWidth(), sw:GetHeight()
+    end
+
+    -- sw._dmcd_fullH is only set while we hold the window collapsed.
+    -- It is the one value we must remember, because the frame itself forgets it.
+    local function Apply(left, bottom, width, height)
+        if not left or not bottom then return end
+
+        local targetHeight
+        if sw.isMinimized then
+            if sw._dmcd_fullH then return end
+            sw._dmcd_fullH = height
+            targetHeight = header and math.ceil(header:GetHeight()) or DEFAULT_HEADER_HEIGHT
+        else
+            targetHeight = sw._dmcd_fullH
+            if not targetHeight then return end
+            sw._dmcd_fullH = nil
         end
+
+        -- The bottom edge stays where it is, so the window only grows or shrinks upward
+        sw:ClearAllPoints()
+        sw:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
+        sw:SetWidth(width)
+        sw:SetHeight(targetHeight)
+    end
+
+    -- On login: a window that was left minimized comes back at full height
+    C_Timer.After(0.5, function()
+        Apply(ReadGeometry())
     end)
 
     mb:HookScript("OnClick", function()
         if not IsEnabled() then return end
 
-        -- Save the position BEFORE Blizzard's action
-        if not sw._dmcd_origPoint then
-            local p1, relTo, p2, x, y = sw:GetPoint()
-            sw._dmcd_origPoint = { p1, relTo, p2, x, y }
-            sw._dmcd_fullH = sw:GetHeight()
-            sw._dmcd_fullW = sw:GetWidth()
-            sw._dmcd_absLeft   = sw:GetLeft()
-            sw._dmcd_absBottom = sw:GetBottom()
-            -- Save to DB for reload
-            wdb = GetWindowDB(idx)
-            if wdb then
-                wdb.absLeft   = sw._dmcd_absLeft
-                wdb.absBottom = sw._dmcd_absBottom
-                wdb.fullH     = sw._dmcd_fullH
-                wdb.fullW     = sw._dmcd_fullW
-            end
-        end
-
+        -- Read now, Blizzard may touch the frame again on a later frame
+        local left, bottom, width, height = ReadGeometry()
         C_Timer.After(0, function()
-            local headerH = header and math.ceil(header:GetHeight()) or 32
-            local left   = sw._dmcd_absLeft   or sw:GetLeft()
-            local bottom = sw._dmcd_absBottom or sw:GetBottom()
-            local fullH  = sw._dmcd_fullH     or sw:GetHeight()
-            local fullW  = sw._dmcd_fullW     or sw:GetWidth()
-
-            if sw.isMinimized then
-                -- Collapsed: header height, absolute bottom position
-                sw:ClearAllPoints()
-                sw:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
-                sw:SetWidth(fullW)
-                sw:SetHeight(headerH)
-            else
-                -- Expanded: full height, same bottom position
-                sw:ClearAllPoints()
-                sw:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
-                sw:SetWidth(fullW)
-                sw:SetHeight(fullH)
-            end
+            Apply(left, bottom, width, height)
         end)
     end)
 end

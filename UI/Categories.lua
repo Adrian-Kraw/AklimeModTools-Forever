@@ -33,6 +33,20 @@ local function addModule(dp, name, getEnabled, setEnabled)
     return node
 end
 
+-- Module row without checkbox for entries that cannot be switched off
+local function addPlainModule(dp, name)
+    if currentSearchFilter ~= "" and not name:lower():find(currentSearchFilter, 1, true) then
+        return dummyNode
+    end
+    local node = dp:Insert({
+        Template = "AklimeMod_ModuleHeaderTemplate",
+        name     = name,
+        noToggle = true,
+    })
+    node:SetCollapsed(currentSearchFilter == "")
+    return node
+end
+
 -- isDisabled is optional and greys the row out while it returns true
 local function addToggle(node, name, getVal, setVal, isDisabled)
     node:Insert({
@@ -185,6 +199,36 @@ local function moduleHeaderInitializer(button, node)
     AklimeMod_ApplyRowTheme(button)
     -- Remove leftovers from the pool predecessor, an early return skips the reset
     button._refreshCheckbox = nil
+
+    -- Rows come from a pool, so the checkbox and the name position are reset
+    -- here for every row and only changed again for a row without checkbox.
+    if button.enableButton then button.enableButton:Show() end
+    if button.name then
+        button.name:ClearAllPoints()
+        button.name:SetPoint("LEFT", button, "LEFT", 40, 0)
+    end
+
+    if data and data.noToggle then
+        if button.enableButton then button.enableButton:Hide() end
+        if button.name then
+            button.name:ClearAllPoints()
+            button.name:SetPoint("LEFT", button, "LEFT", 14, 0)
+            button.name:SetText(data.name or "")
+        end
+        local function updateArrow()
+            local atlas = node:IsCollapsed() and "Options_ListExpand_Right" or "Options_ListExpand_Right_Expanded"
+            if button.Right          then button.Right:SetAtlas(atlas, TextureKitConstants.UseAtlasSize); button.Right:SetAlpha(1) end
+            if button.HighlightRight then button.HighlightRight:SetAtlas(atlas, TextureKitConstants.UseAtlasSize); button.HighlightRight:SetAlpha(1) end
+        end
+        updateArrow()
+        button:SetScript("PreClick", nil)
+        button:SetScript("OnClick", function()
+            node:ToggleCollapsed()
+            updateArrow()
+        end)
+        return
+    end
+
     if not data or type(data.getEnabled) ~= "function" then return end
 
     if button.name then button.name:SetText(data.name or "") end
@@ -807,6 +851,8 @@ local function extendedFactory(factory, node)
         factory(d.Template, toggleInitializer)
     elseif d.Template == "AklimeMod_SubColorTemplate" and (d.mouseRingColor or d.mouseTrailColor) then
         factory(d.Template, mouseColorInitializer)
+    elseif d.Template == "AklimeMod_InfoCardTemplate" then
+        factory(d.Template, AklimeMod_InfoCard.Init)
     else
         -- All colorizer templates
         AklimeMod_ColorizerRightFactory(factory, node)
@@ -822,6 +868,12 @@ local function BuildInterfaceContent(filter)
     RSV():SetElementFactory(extendedFactory, function() end)
 
     local dp3 = CreateTreeDataProvider()
+
+    AklimeMod_BackupPanel.AddNodes(dp3, {
+        addPlainModule = addPlainModule,
+        addInfo        = addInfo,
+        addDropdown    = addDropdown,
+    })
 
     dp3:Insert({ Template = "AklimeMod_SeparatorTemplate", label = L["sec_char_portrait"], centered = true })
 

@@ -10,6 +10,7 @@ AklimeMod_Commands = {
     { cmd = "/akm todo",    desc = L["cmd_todo"]       or "Open / close ToDo list"              },
     { cmd = "/akm ignore",  desc = L["cmd_ignore"]     or "Open / close extended ignore list"   },
     { cmd = "/akm played",  desc = L["cmd_played"]     or "Show played time for all characters" },
+    { cmd = "/akm backup",  desc = L["cmd_backup"]     or "Show interface backup status and last report" },
 }
 
 -- /akm help — prints all commands in chat
@@ -37,6 +38,8 @@ frame:SetScript("OnEvent", function(_, _, arg1)
             if AklimeMod_ExtendedIgnore then AklimeMod_ExtendedIgnore:ToggleWindow() end
         elseif cmd == "played" then
             if AklimeMod_PlayedTime then AklimeMod_PlayedTime:Print() end
+        elseif cmd == "backup" then
+            AklimeMod_BackupProfiles.PrintStatus()
         elseif origSlash then
             origSlash(input)
         end

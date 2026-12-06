@@ -19,6 +19,7 @@ Overview page with all available slash commands and contact information.
 ### Interface
 Visual adjustments to the game client.
 
+- **Interface Backup**: Saves key bindings, account and character macros, action bars, pet bar, click bindings and the Cooldown Manager layout as profiles per class and loads them again after a reset. Your own Edit Mode layouts and the account settings from Gameplay and Accessibility have their own sections. Everything is saved by hand and nothing is overwritten without asking. You find it at the very top of Interface
 - **Elite Frame**: Adds the dragon on the player portrait with one of four styles (silver/gold, with or without wings)
 - **Raid Frame Centering**: Automatically centers raid frames, adapts to group size
 - **Hide Macro Names**: Hides the label below macro buttons in the action bar
@@ -146,6 +147,7 @@ Drag the button to move it along the minimap border.
 | `/akm todo` | Open / close to-do list |
 | `/akm ignore` | Open / close extended ignore list |
 | `/akm played` | Show playtime of all characters |
+| `/akm backup` | Show interface backup status and last report |
 | `/rl` `/nl` | Reload interface |
 
 
@@ -172,6 +174,7 @@ Persönliches WoW Addon für Worlf of Warcraft Forever.
 ### Interface
 Visuelle Anpassungen am Spielclient.
 
+- **Interface Absicherung**: Sichert Tastenbelegung, Account- und Charaktermakros, Aktionsleisten, Haustierleiste, Klick-Belegungen und das Layout des Cooldown-Managers als Profile pro Klasse und lädt sie nach einem Reset wieder. Eigene Edit-Mode-Layouts und die Account-Einstellungen aus Gameplay und Zugänglichkeit haben eigene Abschnitte. Gesichert wird von Hand und nichts wird ohne Rückfrage überschrieben. Du findest es ganz oben unter Interface
 - **Elite Frame**: Fügt den Drachen am Spielerportrait mit einem von vier Stilen (silber/gold, mit oder ohne Flügel)
 - **Raid Frame Zentrierung**: Zentriert die Raid-Frames automatisch, passt sich an die Gruppengröße an
 - **Makro-Namen ausblenden**: Versteckt die Beschriftung unter Makro-Buttons in der Aktionsleiste
@@ -299,4 +302,5 @@ Per Drag lässt sich der Button am Minimap-Rand verschieben.
 | `/akm todo` | ToDo-Liste öffnen / schließen |
 | `/akm ignore` | Erweiterte Ignore-Liste öffnen / schließen |
 | `/akm played` | Gespielte Zeit aller Chars anzeigen |
+| `/akm backup` | Status der Interface Absicherung und letzter Bericht |
 | `/rl` `/nl` | Interface neu laden |

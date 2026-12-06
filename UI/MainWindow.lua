@@ -323,6 +323,8 @@ local TEMPLATE_EXTENTS = {
 
 AklimeMod_RightScrollView:SetElementExtentCalculator(function(index, node)
     local data = node:GetData()
+    -- Rows whose height depends on the width of the list measure themselves
+    if data and data.getExtent then return data.getExtent(node) end
     if data and data.extent then return data.extent end
     return (data and data.Template and TEMPLATE_EXTENTS[data.Template]) or 32
 end)

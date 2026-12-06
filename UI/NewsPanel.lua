@@ -37,19 +37,7 @@ local TAG_COLORS = {
 -- title, text and where are locale keys, where is optional. Every line of
 -- text becomes one bullet. tag is a key of TAG_COLORS.
 local NEWS_ENTRIES = {
-    { title = "news_hide_names_title", tag = "fixed", text = "news_hide_names" },
-    { title = "news_hover_title",      tag = "new",   text = "news_hover",      where = "news_where_fading" },
-    { title = "news_chat_title",       tag = "fixed", text = "news_chat",       where = "news_where_fading" },
-    { title = "news_collector_title",  tag = "changed", text = "news_collector" },
-    { title = "news_mail_title",         tag = "new",     text = "news_mail" },
-    { title = "news_reputation_title",   tag = "new",     text = "news_reputation" },
-    { title = "news_inst_limit_title",   tag = "changed", text = "news_inst_limit" },
-    { title = "news_map_nav_title",      tag = "fixed",   text = "news_map_nav" },
-    { title = "news_realm_title",        tag = "fixed",   text = "news_realm" },
-    { title = "news_cave_map_title",     tag = "fixed",   text = "news_cave_map" },
-    { title = "news_minimap_fade_title", tag = "changed", text = "news_minimap_fade" },
-    { title = "news_reminder_title",     tag = "new",     text = "news_reminder" },
-    { title = "news_order_title",        tag = "changed", text = "news_order" },
+    { title = "news_backup_title", tag = "new", text = "news_backup", where = "news_where_backup" },
 }
 
 -- Same rounded look as the category buttons on the left

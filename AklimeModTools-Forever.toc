@@ -3,12 +3,13 @@
 ## X-Curse-Project-ID: 1782467
 ## Notes: /akm — Aklime Mod Tools
 ## Author: Aklime
-## Version: 1.0.4
+## Version: 1.1.0
 ## SavedVariables: AklimeModDB
 ## AddonCompartmentFunc: AklimeMod_OpenSettings
 ## IconTexture: Interface\AddOns\AklimeModTools-Forever\Assets\icon
 
 Locale\Locale.lua
+Locale\BackupLocale.lua
 Locale\ColorizerLabels.lua
 
 Templates\AklimeMod_Templates.xml
@@ -77,9 +78,26 @@ Modules\PvP\ForeverGrafikStats.lua
 
 Modules\Collecting\CharacterTracker.lua
 
+Modules\Backup\BackupApi.lua
+Modules\Backup\BackupResult.lua
+Modules\Backup\BackupStore.lua
+Modules\Backup\BackupBindings.lua
+Modules\Backup\BackupMacros.lua
+Modules\Backup\BackupActionBars.lua
+Modules\Backup\BackupClickBindings.lua
+Modules\Backup\BackupCooldownManager.lua
+Modules\Backup\BackupEditMode.lua
+Modules\Backup\BackupLayouts.lua
+Modules\Backup\BackupGameSettings.lua
+Modules\Backup\BackupAccountSettings.lua
+Modules\Backup\BackupProfiles.lua
+
 UI\MainWindow.lua
 UI\ColorizerUI.lua
 UI\NewsPanel.lua
+UI\InfoCard.lua
+UI\BackupDialog.lua
+UI\BackupPanel.lua
 UI\Categories.lua
 
 AklimeMod.lua

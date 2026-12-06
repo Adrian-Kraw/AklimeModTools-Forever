@@ -245,6 +245,12 @@
     </Scripts>
   </Button>
 
+  <!-- Info card: box with a title and bullet lines, same look as the cards of
+       the News tab. Content, colors and height are handled by UI/InfoCard.lua. -->
+  <Frame name="AklimeMod_InfoCardTemplate" inherits="BackdropTemplate" virtual="true">
+    <Size y="100"/>
+  </Frame>
+
   <!-- Action row: centered, rounded button. Appearance and colors are set by AklimeMod_StyleActionButton in Lua. -->
   <Button name="AklimeMod_ActionButtonTemplate" virtual="true">
     <Size y="46"/>

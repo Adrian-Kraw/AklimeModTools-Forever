@@ -72,7 +72,8 @@ function AklimeMod_InitDB()
 
     db.damageMeterCollapseDown = db.damageMeterCollapseDown or {}
     def(db.damageMeterCollapseDown, "enabled", false)
-    db.damageMeterCollapseDown.windows = db.damageMeterCollapseDown.windows or {}
+    -- Old versions stored window sizes here, which overwrote Edit Mode changes
+    db.damageMeterCollapseDown.windows = nil
 
     db.minimapCollector = db.minimapCollector or {}
     def(db.minimapCollector, "enabled",     false)
@@ -273,6 +274,15 @@ function AklimeMod_InitDB()
     db.playedTime = db.playedTime or {}
     db.playedTime.chars = db.playedTime.chars or {}
     def(db.playedTime, "enabled", false)
+
+    -- Interface backup: profiles and Edit Mode layouts
+    db.interfaceBackup = db.interfaceBackup or {}
+    def(db.interfaceBackup, "nextId", 1)
+    db.interfaceBackup.profiles = db.interfaceBackup.profiles or {}
+    db.interfaceBackup.layouts  = db.interfaceBackup.layouts  or {}
+    AklimeMod_BackupStore.MigrateLayoutKeys()
+    -- Safety copies were removed again, drop what an early version stored
+    db.interfaceBackup.safety   = nil
 
     -- Colorizer: populated by AklimeMod_Colorizer:InitDB() (ColorizerCore.lua)
     db.colorizer = db.colorizer or {}
